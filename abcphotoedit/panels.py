@@ -194,6 +194,7 @@ class AdjustPanel(QWidget):
 class CropPanel(QWidget):
     modeChanged = Signal()
     presetChanged = Signal()
+    orientationChanged = Signal()
     resetRequested = Signal()
 
     def __init__(self, parent=None):
@@ -256,6 +257,22 @@ class CropPanel(QWidget):
         crow.addWidget(self.custom_unit)
         cbl.addLayout(crow)
         pb.addWidget(self.custom_box)
+
+        # Orientation: flip the preset ratio between landscape and portrait.
+        self.orient_caption = QLabel()
+        self.orient_caption.setObjectName("hint")
+        pb.addWidget(self.orient_caption)
+        orow = QHBoxLayout()
+        self.landscape_btn = QRadioButton()
+        self.portrait_btn = QRadioButton()
+        self.landscape_btn.setChecked(True)
+        self.orient_group = QButtonGroup(self)
+        self.orient_group.addButton(self.landscape_btn)
+        self.orient_group.addButton(self.portrait_btn)
+        orow.addWidget(self.landscape_btn)
+        orow.addWidget(self.portrait_btn)
+        orow.addStretch(1)
+        pb.addLayout(orow)
         root.addWidget(self.preset_box)
 
         self.read_box = QGroupBox()
@@ -279,6 +296,8 @@ class CropPanel(QWidget):
         self.custom_w.valueChanged.connect(self._on_custom_changed)
         self.custom_h.valueChanged.connect(self._on_custom_changed)
         self.custom_unit.currentIndexChanged.connect(self._on_custom_changed)
+        self.landscape_btn.toggled.connect(self._on_orientation)
+        self.portrait_btn.toggled.connect(self._on_orientation)
         self.reset_btn.clicked.connect(self.resetRequested.emit)
         self.retranslate()
         self._on_mode()
@@ -297,6 +316,9 @@ class CropPanel(QWidget):
         self.custom_caption.setText(tr("Type any width × height:"))
         self.custom_w.setToolTip(tr("Width"))
         self.custom_h.setToolTip(tr("Height"))
+        self.orient_caption.setText(tr("Orientation:"))
+        self.landscape_btn.setText(tr("Landscape"))
+        self.portrait_btn.setText(tr("Portrait"))
         self.read_box.setTitle(_title(tr("Crop")))
         self.reset_btn.setText(tr("Reset crop"))
         self.reset_btn.setToolTip(tr("Reset the crop to the full image"))
@@ -339,6 +361,25 @@ class CropPanel(QWidget):
     def _on_custom_changed(self, *_) -> None:
         if self.is_preset_mode() and self._is_custom():
             self.presetChanged.emit()
+
+    def orientation(self) -> str:
+        return "landscape" if self.landscape_btn.isChecked() else "portrait"
+
+    def set_orientation(self, orientation: str) -> None:
+        """Set the orientation radios without emitting orientationChanged."""
+        self.landscape_btn.blockSignals(True)
+        self.portrait_btn.blockSignals(True)
+        if orientation == "portrait":
+            self.portrait_btn.setChecked(True)
+        else:
+            self.landscape_btn.setChecked(True)
+        self.landscape_btn.blockSignals(False)
+        self.portrait_btn.blockSignals(False)
+
+    def _on_orientation(self, checked: bool) -> None:
+        # Each radio toggle fires twice (off + on); act only on the new check.
+        if checked:
+            self.orientationChanged.emit()
 
     def _on_mode(self, *_):
         self.preset_box.setEnabled(self.is_preset_mode())

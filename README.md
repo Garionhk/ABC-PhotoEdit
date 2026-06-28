@@ -34,7 +34,9 @@ Built to [`photo_editor_spec.md`](photo_editor_spec.md).
     handles and a live readout of aspect, pixel size, and **effective PPI**,
     colour-coded green at ≥ 300 PPI and amber below (with a plain-language "may
     look soft in print" note). Presets include 4×6, 5×7, 6×8, 8×10, 8×12, 11×14,
-    12×18, 16×20, A4, **US Letter**, and Square.
+    12×18, 16×20, A4, **US Letter**, Square, and a **Custom** size you type in
+    (inches / cm / mm). A **Landscape / Portrait** switch flips the ratio to
+    either orientation (defaults to the photo's own).
   - **Pixel (free):** free-draw box, no ratio lock, reports raw pixel size.
 
   The crop is shown applied in the preview whenever you leave the Crop tab, so

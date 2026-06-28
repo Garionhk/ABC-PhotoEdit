@@ -109,6 +109,7 @@ class MainWindow(QMainWindow):
         self.adjust_panel.resetRequested.connect(self._reset_all)
         self.crop_panel.modeChanged.connect(self._sync_crop_mode)
         self.crop_panel.presetChanged.connect(self._sync_crop_preset)
+        self.crop_panel.orientationChanged.connect(self._sync_crop_orientation)
         self.crop_panel.resetRequested.connect(self._reset_crop)
         self.export_panel.exportRequested.connect(self._convert)
         self.canvas.cropChanged.connect(self._on_crop_changed)
@@ -227,6 +228,10 @@ class MainWindow(QMainWindow):
         # mode without snapping — a crop only appears once the user acts.
         self.canvas.reset_crop()
         self.state.crop = None
+        # Default the crop orientation to the photo's own orientation.
+        natural = "portrait" if loaded.height > loaded.width else "landscape"
+        self.crop_panel.set_orientation(natural)
+        self.canvas.set_crop_orientation(natural, reshape=False)
         if self.crop_panel.is_preset_mode():
             preset = self.crop_panel.current_preset()
             self.canvas.set_crop_aspect(
@@ -319,6 +324,8 @@ class MainWindow(QMainWindow):
             if self.crop_panel.is_preset_mode():
                 preset = self.crop_panel.current_preset()
                 ratio = preset.ratio if preset else None
+                self.canvas.set_crop_orientation(
+                    self.crop_panel.orientation(), reshape=False)
                 if self.state.crop is None:
                     # No crop yet: show a centred box at the preset ratio so the
                     # user has handles to drag.
@@ -342,10 +349,19 @@ class MainWindow(QMainWindow):
 
     def _sync_crop_preset(self) -> None:
         # Fired when the user picks a print size (or switches to preset mode):
-        # snap the crop to the new ratio.
+        # snap the crop to the new ratio in the chosen orientation.
         preset = self.crop_panel.current_preset()
         if preset is not None and self.crop_panel.is_preset_mode():
+            self.canvas.set_crop_orientation(
+                self.crop_panel.orientation(), reshape=False)
             self.canvas.set_crop_aspect(preset.ratio, reshape=True)
+        self._on_crop_changed()
+
+    def _sync_crop_orientation(self) -> None:
+        # Fired when the user toggles Landscape / Portrait.
+        if self.crop_panel.is_preset_mode():
+            self.canvas.set_crop_orientation(
+                self.crop_panel.orientation(), reshape=True)
         self._on_crop_changed()
 
     def _reset_crop(self) -> None:

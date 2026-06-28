@@ -45,6 +45,7 @@ class CropOverlay(QGraphicsItem):
         self._rect = QRectF()          # in scene (proxy-pixel) coords
         self._bounds = QRectF()        # image bounds
         self._aspect: Optional[float] = None   # long/short, or None = free
+        self._orientation: Optional[str] = None  # "landscape"/"portrait"/None=auto
         self._active_handle: Optional[str] = None
         self._drag_start = QPointF()
         self._rect_start = QRectF()
@@ -94,10 +95,25 @@ class CropOverlay(QGraphicsItem):
             self._apply_aspect_from_center()
             self._emit_change()
 
+    def set_orientation(self, orientation: Optional[str], reshape: bool = True) -> None:
+        """Force the crop to ``"landscape"`` / ``"portrait"`` (or ``None`` = auto).
+
+        ``reshape`` flips the current ratio-locked rect to the new orientation.
+        """
+        self._orientation = orientation
+        if self._aspect is not None and reshape:
+            self._apply_aspect_from_center()
+            self._emit_change()
+
     def _current_orientation_ratio(self) -> float:
-        """Aspect to apply as width/height, matched to image orientation."""
+        """Aspect to apply as width/height for the active orientation."""
         if self._aspect is None:
             return self._rect.width() / max(self._rect.height(), 1e-6)
+        if self._orientation == "landscape":
+            return self._aspect            # wide: width/height = long/short
+        if self._orientation == "portrait":
+            return 1.0 / self._aspect      # tall: width/height = short/long
+        # Auto: follow the image's own orientation.
         portrait = self._bounds.height() > self._bounds.width()
         return (1.0 / self._aspect) if portrait else self._aspect
 
@@ -376,6 +392,10 @@ class ImageCanvas(QGraphicsView):
 
     def set_crop_aspect(self, aspect: Optional[float], reshape: bool = True) -> None:
         self.crop.set_aspect(aspect, reshape=reshape)
+
+    def set_crop_orientation(self, orientation: Optional[str],
+                             reshape: bool = True) -> None:
+        self.crop.set_orientation(orientation, reshape=reshape)
 
     def reset_crop(self) -> None:
         self.crop.reset_full()
